@@ -1,37 +1,60 @@
-const express = require('express');
-const app = express()
+import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
 
-app.use(express.json());
+const port = 3333;
 
-const port = 3000;
+const tarefas = [];
 
-const produtos =[
-    {id: 1, nome: 'Produto A', preco: '10.0'},
-    {id: 2, nome: 'Produto B', preco: '20.0'}
-]
+function responder(res, status, dados) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(dados));
+}
 
-app.get('/produtos', (req, res)=>{
-    res.status(200).json(produtos)
-})
+const server = createServer((req, res) => {
+  const { method, url } = req;
 
-app.post('/produtos', (req, res)=>{
-    const novoProduto = req.body;
-    novoProduto.id = produtos.length ? produtos[produtos.length -1].id + 1 : 1;
-    produtos.push(novoProduto);
+  if (method === "POST" && url === "/tarefas") {
+    let corpo = "";
 
-    res.status(201).json(novoProduto)
-})
+    req.on("data", (parte) => {
+      corpo += parte;
+    });
 
-app.listen(port, ()=>{
-    console.log(`Servidor rodando em http://localhost:${port}`)
-})
+    req.on("end", () => {
+      try {
+        const dados = JSON.parse(corpo);
 
+        if (!dados.titulo) {
+          return responder(res, 400, { erro: "O campo 'titulo' é obrigatório" });
+        }
 
-// -frontend->API->backend->banco de dados-> resposta para o frontend
-/*
-GET	Buscar informações
-POST	Criar algo novo
-PUT	Atualizar um recurso inteiro
-PATCH	Atualizar apenas parte de um recurso
-DELETE	Excluir algo 
-*/
+        const tarefa = { id: randomUUID(), titulo: dados.titulo };
+        tarefas.push(tarefa);
+        return responder(res, 201, tarefa);
+      } catch {
+        return responder(res, 400, { erro: "JSON inválido" });
+      }
+    });
+    return;
+  }
+
+  if (method === "GET" && url === "/tarefas") {
+    return responder(res, 200, tarefas);
+  }
+
+  if (method === "GET" && url.startsWith("/tarefas/")) {
+    const id = url.split("/")[2];
+    const tarefa = tarefas.find((t) => t.id === id);
+
+    if (!tarefa) {
+      return responder(res, 404, { erro: "Tarefa não encontrada" });
+    }
+    return responder(res, 200, tarefa);
+  }
+
+  responder(res, 404, { erro: "Rota não encontrada" });
+});
+
+server.listen(port, () => {
+  console.log(`Servidor rodando na porta ${port}`);
+});
