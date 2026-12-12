@@ -26,6 +26,16 @@ const server = createServer((req, res)=>{
             res.end(JSON.stringify(tarefa))
         })
     }
+
+    if(req.method === 'GET' && req.url === '/tarefas'){
+
+        res.writeHead(200, {
+            'content-type': 'application/json'
+        })
+
+        res.end(JSON.stringify(tarefas))
+    }
 })
+
 
 server.listen(3333);
