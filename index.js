@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { writeFile } from "node:fs/promises";
 
 const port = 3333;
-const tarefas = [];
+let tarefas = [];
 
 async function lertarefas() {
   try {
@@ -21,12 +21,12 @@ async function SalvarTarefas() {
   await writeFile("tarefas.json", JSON.stringify(tarefas));
 }
 
-function responder(res, status, dados) {
-  res.writeHead(status, { "content-type": "application/json" });
-  res.end(JSON.stringify(dados));
+function responder(req, status, dados) {
+  req.writeHead(status, { "content-type": "application/json" });
+  req.end(JSON.stringify(dados));
 }
 
-const server = createServer((req, res) => {
+const server = createServer(async (req, res) => {
   const { method, url } = req;
   let corpo = "";
   if (method === "POST" && url === "/tarefas") {
@@ -42,13 +42,13 @@ const server = createServer((req, res) => {
         }
         const tarefa = { id: randomUUID(), tarefa: dados.titulo };
         tarefas.push(tarefa);
-        await SalvarTarefas()
+        await SalvarTarefas();
         return responder(res, 201, tarefa);
       } catch {
         return responder(res, 400, { erro: "JSON inválido" });
       }
     });
-    return;
+    return
   }
   if (method === "GET" && url === "/tarefas") {
     return responder(res, 200, tarefas);
@@ -63,38 +63,46 @@ const server = createServer((req, res) => {
     }
     return responder(res, 200, tarefa);
   }
-  if(method === 'PUT' && url.startsWith("/tarefas/")){
-    const id = url.split("/")[2]
-    req.on("data", (parte)=>{
-      corpo += parte
-    })
-    req.on("end",async ()=>{
-      try{
-        const dados = JSON.parse(corpo)
-        
-        if(!dados.titulo.trim()){
-          return responder(res,400, {erro: "O campo titulo é obrigatorio!"})
-        }
-        const tarefa = tarefas.find((t)=> t.id === id);
+  if (method === "PUT" && url.startsWith("/tarefas/")) {
+    const id = url.split("/")[2];
+    req.on("data", (parte) => {
+      corpo += parte;
+    });
+    req.on("end", async () => {
+      try {
+        const dados = JSON.parse(corpo);
 
-        if(!tarefa){
-          return responder(res,404, {erro: "tarefa não encontrada!"})
+        if (!dados.titulo.trim()) {
+          return responder(res, 400, { erro: "o campo titulo é obrigatorio!" });
         }
-        tarefa.tarefa = dados.titulo
-        await SalvarTarefas()
-        return responder(res,200, tarefa)
+
+        const tarefa = tarefas.find((t) => t.id === id);
+
+        if (!tarefa) {
+          return responder(res, 404, { erro: "Tarefa não encontrada!" });
+        }
+
+        tarefa.tarefa = dados.titulo;
+        await SalvarTarefas();
+        return responder(res, 200, tarefa);
       } catch {
-        return responder(res, 400, {erro: "JSON inválido!"})
+        return responder(res, 400, { erro: "JSON inválido" });
       }
     });
     return
   }
-
-  if(method === "DELETE" && url.startsWith("/tarefas/")){
+  if(method === 'DELETE' && url.startsWith("/tarefas/")){
     const id = url.split("/")[2]
 
-    const tamanhoOriginal = tarefas.length
-    const restantes = tarefas.filter((tarefa)=> tarefa.id !== id)
+    let tamanhoOriginal = tarefas.length
+    let restantes = tarefas.filter((t)=> t.id !== id)
+
+    if(restantes.length === tamanhoOriginal){
+      return responder(res,404, {erro: "tarefa nao encontrada!"})
+    }
+    tarefas = restantes
+    await SalvarTarefas()
+    return responder(res, 200, {mensagem: "Sua tarefa foi excluída com êxito!"})
   }
   return responder(res, 404, { erro: "Essa rota não existe" });
 });
