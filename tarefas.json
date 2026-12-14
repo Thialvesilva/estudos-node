@@ -1,5 +1,5 @@
 [
   { "id": "abc123", "tarefa": "Estudar Node" },
   { "id": "def456", "tarefa": "Estudar SQL" },
-  { "id": "6803b4b1-e8e1-45c4-a64f-e4cbcc16d13e", "tarefa": "organizar codigo" }
+  { "id": "6803b4b1", "tarefa": "organizar codigo" }
 ]

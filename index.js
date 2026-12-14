@@ -63,6 +63,32 @@ const server = createServer((req, res) => {
     }
     return responder(res, 200, tarefa);
   }
+  if(method === 'PUT' && url.startsWith("/tarefas/")){
+    const id = url.split("/")[2]
+    req.on("data", (parte)=>{
+      corpo += parte
+    })
+    req.on("end",async ()=>{
+      try{
+        const dados = JSON.parse(corpo)
+        
+        if(!dados.titulo){
+          return responder(res,400, {erro: "O campo titulo é obrigatorio!"})
+        }
+        const tarefa = tarefas.find((t)=> t.id === id);
+
+        if(!tarefa){
+          return responder(res,404, {erro: "tarefa não encontrada!"})
+        }
+        tarefa.titulo = dados.titulo
+        await SalvarTarefas()
+        return responder(res,200, tarefa)
+      } catch {
+        return responder(res, 400, {erro: "JSON inválido!"})
+      }
+    });
+    return
+  }
   return responder(res, 404, { erro: "Essa rota não existe" });
 });
 
