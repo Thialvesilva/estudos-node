@@ -21,9 +21,9 @@ async function SalvarTarefas() {
   await writeFile("tarefas.json", JSON.stringify(tarefas));
 }
 
-function responder(req, status, dados) {
-  req.writeHead(status, { "content-type": "application/json" });
-  req.end(JSON.stringify(dados));
+function responder(res, status, dados) {
+  res.writeHead(status, { "content-type": "application/json" });
+  res.end(JSON.stringify(dados));
 }
 
 const server = createServer((req, res) => {
@@ -48,6 +48,7 @@ const server = createServer((req, res) => {
         return responder(res, 400, { erro: "JSON inválido" });
       }
     });
+    return;
   }
   if (method === "GET" && url === "/tarefas") {
     return responder(res, 200, tarefas);
