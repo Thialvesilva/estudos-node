@@ -48,7 +48,7 @@ const server = createServer(async (req, res) => {
         return responder(res, 400, { erro: "JSON inválido" });
       }
     });
-    return
+    return;
   }
   if (method === "GET" && url === "/tarefas") {
     return responder(res, 200, tarefas);
@@ -89,20 +89,61 @@ const server = createServer(async (req, res) => {
         return responder(res, 400, { erro: "JSON inválido" });
       }
     });
+    return;
+  }
+  // dadosatualizados passa a receber o corpo da requisição
+  //se dados enviados for diferente de string ou so espaços: erro
+  //filtra por id
+  //se id for diferente to temos amarzenado em tarefas ele nao existe
+  // tarefa recebe os dados atualizados
+  //se o tipo de dados for boolean vc atualiza a tarefa para a nova tarefa atualizada
+  // salva a nova no tarefas.json
+  // e retorna a resposta ao cliente
+
+  if(method === "PUT" && url.startsWith("/tarefas/")){
+    const id = url.split("/")[2]
+    req.on("data",(parte)=>{
+      corpo += parte
+    })
+    req.on("end", async ()=>{
+      let dadosatualizados
+      try{
+        dadosatualizados = JSON.parse(corpo)
+      } catch {
+        return responder(res,400,{erro:"JSON inválido!"})
+      }
+
+      if(typeof dadosatualizados.titulo !== "string" || dadosatualizados.titulo.trim() === ""){
+        return responder(res,400,{erro:"O campo título é obrigatório!"})
+      }
+      const tarefa = tarefas.find((t)=> t.id === id)
+      if(!tarefa){
+        return responder(res,404,{erro:"Essa tarefa não existe!"})
+      }
+      tarefa.titulo = dadosatualizados.titulo.trim()
+      if(typeof dadosatualizados.concluida === "boolean"){
+        tarefa.concluida = dadosatualizados.concluido 
+      }
+      await SalvarTarefas()
+      return responder(res,200, tarefa)
+    })
     return
   }
-  if(method === 'DELETE' && url.startsWith("/tarefas/")){
-    const id = url.split("/")[2]
 
-    let tamanhoOriginal = tarefas.length
-    let restantes = tarefas.filter((t)=> t.id !== id)
+  if (method === "DELETE" && url.startsWith("/tarefas/")) {
+    const id = url.split("/")[2];
 
-    if(restantes.length === tamanhoOriginal){
-      return responder(res,404, {erro: "tarefa nao encontrada!"})
+    let tamanhoOriginal = tarefas.length;
+    let restantes = tarefas.filter((t) => t.id !== id);
+
+    if (restantes.length === tamanhoOriginal) {
+      return responder(res, 404, { erro: "tarefa nao encontrada!" });
     }
-    tarefas = restantes
-    await SalvarTarefas()
-    return responder(res, 200, {mensagem: "Sua tarefa foi excluída com êxito!"})
+    tarefas = restantes;
+    await SalvarTarefas();
+    return responder(res, 200, {
+      mensagem: "Sua tarefa foi excluída com êxito!",
+    });
   }
   return responder(res, 404, { erro: "Essa rota não existe" });
 });

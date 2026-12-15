@@ -1,6 +1,6 @@
 [
   { "id": "abc123", "tarefa": "Estudar Node" },
   { "id": "def456", "tarefa": "Estudar SQL" },
-  { "id": "6803b4b1", "tarefa": "atualizado" },
+  { "id": "6803b4b1", "tarefa": "Concluida" },
   { "id": "6424898a-a59d-484d-a25d-69cae41dee03", "tarefa": "buscar Eloisa" }
 ]
