@@ -65,34 +65,6 @@ const server = createServer(async (req, res) => {
     }
     return responder(res, 200, tarefa);
   }
-  if (method === "PUT" && url.startsWith("/tarefas/")) {
-    const id = url.split("/")[2];
-    req.on("data", (parte) => {
-      corpo += parte;
-    });
-    req.on("end", async () => {
-      try {
-        const dados = JSON.parse(corpo);
-
-        if (!dados.titulo.trim()) {
-          return responder(res, 400, { erro: "o campo titulo é obrigatorio!" });
-        }
-
-        const tarefa = tarefas.find((t) => t.id === id);
-
-        if (!tarefa) {
-          return responder(res, 404, { erro: "Tarefa não encontrada!" });
-        }
-
-        tarefa.tarefa = dados.titulo;
-        await SalvarTarefas();
-        return responder(res, 200, tarefa);
-      } catch {
-        return responder(res, 400, { erro: "JSON inválido" });
-      }
-    });
-    return;
-  }
   // dadosatualizados passa a receber o corpo da requisição
   //se dados enviados for diferente de string ou so espaços: erro
   //filtra por id
