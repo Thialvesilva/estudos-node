@@ -3,10 +3,11 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { writeFile } from "node:fs/promises";
 
-const port = 3333;
-let tarefas = [];
+const port = 3333; //crio uma constante que recebe a porta do servidor
+let tarefas = []; //array vazio que vai receber as tarefas
 
 async function lertarefas() {
+  //funcao que acessa o arquivo tarefas.json e le as tarefas que ja tem la
   try {
     const conteudo = await readFile("./tarefas.json", "utf-8");
     console.log(conteudo);
@@ -18,6 +19,7 @@ async function lertarefas() {
 }
 
 async function SalvarTarefas() {
+  //functao que se escreve a tarefa no arquivo tarefas.json
   await writeFile("tarefas.json", JSON.stringify(tarefas));
 }
 
@@ -100,36 +102,48 @@ const server = createServer(async (req, res) => {
   // salva a nova no tarefas.json
   // e retorna a resposta ao cliente
 
-  if(method === "PUT" && url.startsWith("/tarefas/")){
-    const id = url.split("/")[2]
-    req.on("data",(parte)=>{
-      corpo += parte
-    })
-    req.on("end", async ()=>{
-      let dadosatualizados
-      try{
-        dadosatualizados = JSON.parse(corpo)
+  if (method === "PUT" && url.startsWith("/tarefas/")) {
+    const id = url.split("/")[2];
+    req.on("data", (parte) => {
+      corpo += parte;
+    });
+    req.on("end", async () => {
+      let dadosatualizados;
+      try {
+        dadosatualizados = JSON.parse(corpo);
       } catch {
-        return responder(res,400,{erro:"JSON inválido!"})
+        return responder(res, 400, { erro: "JSON inválido" });
       }
 
-      if(typeof dadosatualizados.titulo !== "string" || dadosatualizados.titulo.trim() === ""){
-        return responder(res,400,{erro:"O campo título é obrigatório!"})
+      if (
+        dadosatualizados === null ||
+        typeof dadosatualizados !== "object" ||
+        Array.isArray(dadosatualizados)
+      ) {
+        return responder(res, 400, { erro: "Corpo inválido" });
       }
-      const tarefa = tarefas.find((t)=> t.id === id)
-      if(!tarefa){
-        return responder(res,404,{erro:"Essa tarefa não existe!"})
+
+      if (
+        typeof dadosatualizados.titulo !== "string" ||
+        dadosatualizados.titulo.trim() === ""
+      ) {
+        return responder(res, 400, { erro: "O campo título é obrigatório" });
       }
-      tarefa.titulo = dadosatualizados.titulo.trim()
-      if(typeof dadosatualizados.concluida === "boolean"){
-        tarefa.concluida = dadosatualizados.concluido 
+
+      const tarefa = tarefas.find((t) => t.id === id);
+      if (!tarefa) {
+        return responder(res, 404, { erro: "Tarefa não existe!" });
       }
-      await SalvarTarefas()
-      return responder(res,200, tarefa)
-    })
-    return
+
+      tarefa.titulo = dadosatualizados.titulo.trim();
+      if (typeof dadosatualizados.concluido === "boolean") {
+        tarefa.concluido = dadosatualizados.concluido;
+      }
+      await SalvarTarefas();
+      return responder(res, 200, tarefa);
+    });
+    return;
   }
-
   if (method === "DELETE" && url.startsWith("/tarefas/")) {
     const id = url.split("/")[2];
 
