@@ -24,8 +24,8 @@ async function SalvarTarefas() {
 }
 
 function responder(req, status, dados) {
-  req.writeHead(status, { "content-type": "application/json" });
-  req.end(JSON.stringify(dados));
+  req.writeHead(status, { "content-type": "application/json" });//mande o status http e informe que o conteudo sera JSON
+  req.end(JSON.stringify(dados)); // transforme os dados em string JSON para que se possa ser recebido pelo http
 }
 
 const server = createServer(async (req, res) => {
@@ -73,8 +73,33 @@ const server = createServer(async (req, res) => {
   //se o tipo de dados for boolean vc atualiza a tarefa para a nova tarefa atualizada
   // salva a nova no tarefas.json
   // e retorna a resposta ao cliente
+  if(method === "PUT" && url.startsWith("/tarefas/")){
+    const id = url.split("/")[2]
+    req.on("data",(parte)=>{
+      corpo += parte
+    })
+    req.on("end",async ()=>{
+      try{
+        const dados = JSON.parse(corpo)
 
-  if (method === "PUT" && url.startsWith("/tarefas/")) {
+        if(typeof dados.titulo !== "string" || dados.titulo.trim() === ""){
+          return responder(res,400,{erro:"o campo titulo é obrigatorio"})
+        }
+        const tarefa = tarefas.find((t)=> t.id === id)
+        if(!tarefa){
+          return responder(res,404,{erro: "essa tarefa não existe"})
+        }
+        tarefa.tarefa = dados.titulo
+        await SalvarTarefas()
+        return responder(res,200, tarefa)
+      } catch{
+        return responder(res,400, {erro: "json invalido"})
+      }
+    })
+    return;
+  }
+
+  if (method === "PATCH" && url.startsWith("/tarefas/")) {
     const id = url.split("/")[2];
     req.on("data", (parte) => {
       corpo += parte;
@@ -107,7 +132,7 @@ const server = createServer(async (req, res) => {
         return responder(res, 404, { erro: "Tarefa não existe!" });
       }
 
-      tarefa.titulo = dadosatualizados.titulo.trim();
+      tarefa.tarefa = dadosatualizados.titulo.trim();
       if (typeof dadosatualizados.concluido === "boolean") {
         tarefa.concluido = dadosatualizados.concluido;
       }
@@ -137,5 +162,5 @@ const server = createServer(async (req, res) => {
 await lertarefas();
 
 server.listen(port, () => {
-  console.log(`Servidor rodando na url: http://localhost${port}/tarefas`);
+  console.log(`Servidor rodando na url: http://localhost:${port}/tarefas`);
 });
